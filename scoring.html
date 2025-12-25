@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Transplant Scorer Pro - Dr. Naguib</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #f0f2f5; padding: 10px; margin: 0; }
+        .container { max-width: 650px; margin: auto; padding-bottom: 40px; }
+        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 15px; }
+        h2 { color: #1a73e8; text-align: center; margin-top: 0; font-size: 1.2rem; border-bottom: 2px solid #e8f0fe; padding-bottom: 10px;}
+        
+        label { display: block; margin: 10px 0 4px; font-weight: bold; font-size: 0.8rem; color: #555; }
+        input[type="text"], input[type="number"], input[type="date"], select { 
+            width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 1rem; box-sizing: border-box; 
+        }
+
+        /* FIXED CHECKBOX STYLING */
+        .row-check { 
+            display: flex; align-items: center; background: #f8f9fa; padding: 12px; border-radius: 8px; margin: 10px 0; border: 1px solid #eee; 
+        }
+        input[type="checkbox"] { 
+            width: 24px; height: 24px; margin-right: 12px; cursor: pointer; flex-shrink: 0;
+            /* Resetting appearance to ensure visibility on iOS */
+            -webkit-appearance: checkbox; -moz-appearance: checkbox; appearance: checkbox;
+        }
+        .check-label { margin: 0; font-size: 0.9rem; cursor: pointer; flex-grow: 1; color: #333; }
+
+        .btn-main { width: 100%; padding: 15px; background: #1a73e8; color: white; border: none; border-radius: 8px; font-weight: bold; margin-top: 10px; font-size: 1rem; cursor: pointer; }
+        #liveBreakdown { display:none; background:#fffde7; padding:12px; border-radius:8px; border:1px solid #ffe082; margin-top:10px; font-size:0.85rem; line-height: 1.5; color: #444; }
+        
+        .export-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
+        .btn-exp { padding: 12px; border: none; border-radius: 8px; color: white; font-weight: bold; font-size: 0.85rem; cursor: pointer; }
+        .bg-green { background: #25d366; } .bg-blue { background: #4285f4; } .bg-orange { background: #fbbc05; } .bg-red { background: #ea4335; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; background: white; table-layout: auto; }
+        th, td { border: 1px solid #ddd; padding: 8px 4px; text-align: left; font-size: 0.82rem; }
+        th { background-color: #f1f3f4; color: #333; font-weight: bold; white-space: nowrap; }
+        .score-cell { font-weight: bold; color: #1e8e3e; text-align: center; cursor: pointer; background: #f1f8e9; font-size: 0.95rem; min-width: 45px; }
+        .math-detail-row td { background: #fafafa; padding: 10px; font-size: 0.8rem; border-top: none; }
+        
+        .btn-icon { background: none; border: none; font-size: 1.2rem; cursor: pointer; padding: 5px; -webkit-tap-highlight-color: transparent; }
+        .edit-icon { color: #1a73e8; display: block; margin-bottom: 5px; }
+        .del-icon { color: #ea4335; display: block; }
+        .copyright { text-align: center; color: #7f8c8d; font-size: 0.8rem; margin-top: 30px; }
+
+        @media print {
+            .card:first-child, .export-group, .btn-icon, #submitBtn, h2#formTitle, .actions-col { display: none !important; }
+            .math-detail-row { display: none !important; }
+            th, td { border: 1px solid #000 !important; color: black !important; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card">
+        <h2 id="formTitle">Priority Calculator</h2>
+        <input type="text" id="pName" placeholder="Patient Name" oninput="showLiveMath()">
+        <input type="text" id="pMRN" placeholder="MRN" style="margin-top:10px;">
+        <input type="text" id="pTeam" placeholder="Parent Team" style="margin-top:10px;">
+
+        <div style="display: flex; gap: 10px;">
+            <div style="flex:1;"><label>Recip. Age *</label><input type="number" id="pAge" oninput="showLiveMath()"></div>
+            <div style="flex:1;"><label>Donor Age *</label><input type="number" id="dAge" oninput="showLiveMath()"></div>
+        </div>
+
+        <div class="row-check" style="background: #fff3e0; margin-top:15px;">
+            <input type="checkbox" id="preemptive" onclick="toggleDialysis(); showLiveMath();">
+            <label for="preemptive" class="check-label">Pre-emptive Patient</label>
+        </div>
+
+        <div id="dialysis_section">
+            <label>Dialysis Start Date *</label>
+            <input type="date" id="dDate" onchange="showLiveMath()">
+        </div>
+
+        <label>HLA Matches</label>
+        <select id="hla" onchange="showLiveMath()">
+            <option value="0">0</option><option value="1">1</option><option value="2">2</option>
+            <option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option>
+        </select>
+
+        <div class="row-check">
+            <input type="checkbox" id="c1" onclick="showLiveMath()">
+            <label for="c1" class="check-label">Prev. Solid Organ Donor (+3)</label>
+        </div>
+        <div class="row-check">
+            <input type="checkbox" id="c2" onclick="showLiveMath()">
+            <label for="c2" class="check-label">Failed prev. LRTx (+2)</label>
+        </div>
+        <div class="row-check">
+            <input type="checkbox" id="c3" onclick="showLiveMath()">
+            <label for="c3" class="check-label">Identical Blood Group (+3)</label>
+        </div>
+
+        <div id="liveBreakdown"></div>
+        <button class="btn-main" id="submitBtn" onclick="savePatient()">Calculate & Save</button>
+    </div>
+
+    <div class="card">
+        <h3>Transplant Priority List</h3>
+        <table id="patientTable">
+            <thead>
+                <tr>
+                    <th style="width: 30px; text-align: center;">#</th>
+                    <th>Patient & MRN</th>
+                    <th>Team</th>
+                    <th style="text-align: center;">Score</th>
+                    <th style="width: 45px; text-align: center;" class="actions-col">Edit</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+        
+        <div class="export-group">
+            <button class="btn-exp bg-green" onclick="shareWhatsApp()">WhatsApp</button>
+            <button class="btn-exp bg-blue" onclick="exportExcel()">Excel</button>
+            <button class="btn-exp bg-orange" onclick="window.print()">Save PDF or Print</button>
+            <button class="btn-exp bg-red" onclick="confirmReset()">Reset All</button>
+        </div>
+        <div class="copyright">Copyright © 2025 Dr. Mahmoud Naguib</div>
+    </div>
+</div>
+
+<script>
+let patientData = JSON.parse(localStorage.getItem('naguib_list_v3')) || [];
+let editIndex = -1;
+window.onload = updateTable;
+
+function toggleDialysis() {
+    let isPre = document.getElementById('preemptive').checked;
+    document.getElementById('dialysis_section').style.opacity = isPre ? "0.3" : "1.0";
+    document.getElementById('dDate').disabled = isPre;
+}
+
+function calculateLogic() {
+    let s = 0, log = [];
+    let pA = parseInt(document.getElementById('pAge').value) || 0;
+    let dA = parseInt(document.getElementById('dAge').value) || 0;
+    let isPre = document.getElementById('preemptive').checked;
+    let dD = document.getElementById('dDate').value;
+
+    if(pA > 0) {
+        let pts = (pA <= 5) ? 4 : (pA <= 13) ? 3 : (pA <= 50) ? 2 : (pA <= 70) ? 1 : 0;
+        s += pts; log.push("Recipient Age ("+pA+"y): +" + pts);
+    }
+    
+    if(!isPre && dD) {
+        let start = new Date(dD), today = new Date();
+        let m = (today.getFullYear() - start.getFullYear()) * 12 + (today.getMonth() - start.getMonth());
+        if (today.getDate() < start.getDate()) m--;
+        if(m > 0) { 
+            let dPts = parseFloat((m * 0.1).toFixed(2));
+            s += dPts; log.push("Dialysis ("+m+"m): +" + dPts.toFixed(1)); 
+        }
+    } else if(isPre) { log.push("Dialysis: 0 (Pre-emptive)"); }
+
+    if(document.getElementById('c1').checked) { s += 3; log.push("Prev Donor: +3"); }
+    if(document.getElementById('c2').checked) { s += 2; log.push("Failed LRTx: +2"); }
+    if(document.getElementById('c3').checked) { s += 3; log.push("Identical BG: +3"); }
+    let hlaVal = parseInt(document.getElementById('hla').value);
+    if(hlaVal > 0) { s += hlaVal; log.push("HLA Matches: +" + hlaVal); }
+    
+    if(pA > 0 && dA > 0) {
+        let diff = Math.abs(pA - dA);
+        if(diff <= 10) { s += 2; log.push("Age Proximity (Diff "+diff+"y): +2"); }
+        else { log.push("Age Proximity (Diff "+diff+"y): +0"); }
+    }
+    return { total: s.toFixed(2), breakdown: log.join("<br>") };
+}
+
+function showLiveMath() {
+    let res = calculateLogic();
+    let box = document.getElementById('liveBreakdown');
+    if(document.getElementById('pAge').value) {
+        box.style.display = "block";
+        box.innerHTML = "<strong>Breakdown: " + res.total + "</strong><br>" + res.breakdown;
+    } else { box.style.display = "none"; }
+}
+
+function savePatient() {
+    let res = calculateLogic();
+    if(!document.getElementById('pAge').value || !document.getElementById('dAge').value) return alert("Fill Ages");
+    let p = {
+        name: document.getElementById('pName').value || "Unnamed",
+        mrn: document.getElementById('pMRN').value || "-",
+        team: document.getElementById('pTeam').value || "-",
+        age: document.getElementById('pAge').value,
+        dAge: document.getElementById('dAge').value,
+        isPre: document.getElementById('preemptive').checked,
+        dDate: document.getElementById('dDate').value,
+        hla: document.getElementById('hla').value,
+        c1: document.getElementById('c1').checked,
+        c2: document.getElementById('c2').checked,
+        c3: document.getElementById('c3').checked,
+        finalScore: parseFloat(res.total),
+        math: res.breakdown
+    };
+    if (editIndex > -1) { patientData[editIndex] = p; editIndex = -1; } 
+    else { patientData.push(p); }
+    patientData.sort((a, b) => b.finalScore - a.finalScore);
+    localStorage.setItem('naguib_list_v3', JSON.stringify(patientData));
+    updateTable(); resetFields();
+}
+
+function updateTable() {
+    let tbody = document.querySelector('#patientTable tbody');
+    tbody.innerHTML = "";
+    patientData.forEach((p, i) => {
+        let row = tbody.insertRow();
+        row.innerHTML = `
+            <td style="text-align:center; font-weight:bold;">${i+1}</td>
+            <td><b>${p.name}</b> (${p.age}y)<br><small style="color:#666">MRN: ${p.mrn}</small></td>
+            <td><small>${p.team}</small></td>
+            <td class="score-cell" onclick="toggleMath(${i})">${p.finalScore.toFixed(2)}</td>
+            <td class="actions-col" style="text-align:center;">
+                <button class="btn-icon edit-icon" onclick="editRow(${i})">✎</button>
+                <button class="btn-icon del-icon" onclick="deletePatient(${i})">✕</button>
+            </td>`;
+        let mathRow = tbody.insertRow();
+        mathRow.id = "math-row-" + i;
+        mathRow.className = "math-detail-row";
+        mathRow.style.display = "none";
+        mathRow.innerHTML = `<td colspan="5"><div style="border-left:4px solid #1a73e8; padding-left:10px; color:#555; line-height:1.4;">${p.math}</div></td>`;
+    });
+}
+
+function toggleMath(i) {
+    let el = document.getElementById('math-row-' + i);
+    el.style.display = (el.style.display === "table-row") ? "none" : "table-row";
+}
+
+function editRow(i) {
+    let p = patientData[i]; editIndex = i;
+    document.getElementById('pName').value = p.name;
+    document.getElementById('pMRN').value = p.mrn;
+    document.getElementById('pTeam').value = p.team;
+    document.getElementById('pAge').value = p.age;
+    document.getElementById('dAge').value = p.dAge;
+    document.getElementById('preemptive').checked = p.isPre;
+    document.getElementById('dDate').value = p.dDate;
+    document.getElementById('hla').value = p.hla;
+    document.getElementById('c1').checked = p.c1;
+    document.getElementById('c2').checked = p.c2;
+    document.getElementById('c3').checked = p.c3;
+    toggleDialysis(); showLiveMath();
+    document.getElementById('submitBtn').innerText = "Update Info";
+    window.scrollTo(0,0);
+}
+
+function deletePatient(i) {
+    if(confirm("Remove " + patientData[i].name + "?")) {
+        patientData.splice(i, 1);
+        localStorage.setItem('naguib_list_v3', JSON.stringify(patientData));
+        updateTable();
+    }
+}
+
+function confirmReset() { if(confirm("Delete ALL data?")) { localStorage.removeItem('naguib_list_v3'); location.reload(); } }
+
+function resetFields() {
+    document.querySelectorAll('input:not([type="checkbox"])').forEach(i => i.value = "");
+    document.querySelectorAll('input[type="checkbox"]').forEach(c => c.checked = false);
+    document.getElementById('hla').value = "0"; toggleDialysis();
+    document.getElementById('liveBreakdown').style.display = "none";
+    document.getElementById('submitBtn').innerText = "Calculate & Save";
+}
+
+function shareWhatsApp() {
+    let text = "*TRANSPLANT PRIORITY LIST*\n\n";
+    patientData.forEach((p, i) => text += `${i+1}. *${p.name}* (${p.age}y)\n   MRN: ${p.mrn} | Score: *${p.finalScore.toFixed(2)}*\n\n`);
+    if (navigator.share) { navigator.share({ text: text }).catch(() => copyToClipboard(text)); } 
+    else { copyToClipboard(text); }
+}
+
+function copyToClipboard(text) {
+    const el = document.createElement('textarea');
+    el.value = text; document.body.appendChild(el); el.select();
+    document.execCommand('copy'); document.body.removeChild(el);
+    alert("Copied! Paste into WhatsApp.");
+}
+
+function exportExcel() {
+    let csv = "Rank,Name,Age,MRN,Team,Score\n" + patientData.map((p,i) => `${i+1},"${p.name}",${p.age},"${p.mrn}","${p.team}",${p.finalScore}`).join("\n");
+    let csvContent = "data:text/csv;charset=utf-8," + encodeURIComponent(csv);
+    let link = document.createElement("a");
+    link.setAttribute("href", csvContent);
+    link.setAttribute("download", "Transplant_List.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+</script>
+</body>
+</html>
